@@ -96,7 +96,13 @@ class SamsungACClimateEntity(CoordinatorEntity[SamsungACCoordinator], ClimateEnt
 
     _attr_has_entity_name = True
     _attr_name = None
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_translation_key = "samsung_ac"
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+    # The AC may omit any of these; HA still needs the attributes to exist
+    _attr_hvac_mode: HVACMode | None = None
+    _attr_fan_mode: str | None = None
+    _attr_swing_mode: str | None = None
+    _attr_preset_mode: str | None = None
     _attr_supported_features = (
         ClimateEntityFeature.TARGET_TEMPERATURE
         | ClimateEntityFeature.FAN_MODE
@@ -157,7 +163,8 @@ class SamsungACClimateEntity(CoordinatorEntity[SamsungACCoordinator], ClimateEnt
         if self.coordinator.data:
             for conv_mode in self.coordinator.data.supported_convenient:
                 preset = _PRESET_MODE_MAP.get(conv_mode)
-                if preset and preset != "none":
+                # DryComfort is advertised but does nothing on this model
+                if preset and preset not in ("none", "comfort"):
                     modes.append(preset)
 
         return modes
@@ -182,8 +189,8 @@ class SamsungACClimateEntity(CoordinatorEntity[SamsungACCoordinator], ClimateEnt
             self._attr_hvac_mode = _HVAC_MODE_MAP.get(status.hvac_mode)
 
         # Temperature
-        self._attr_current_temperature = status.current_temperature
-        self._attr_target_temperature = status.target_temperature
+        self._attr_native_current_temperature = status.current_temperature
+        self._attr_native_target_temperature = status.target_temperature
         self._attr_current_humidity = status.humidity
 
         if status.temperature_min is not None:
